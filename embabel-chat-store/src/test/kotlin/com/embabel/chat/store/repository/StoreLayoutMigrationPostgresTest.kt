@@ -17,12 +17,8 @@ package com.embabel.chat.store.repository
 
 import com.embabel.chat.MessageRole
 import com.embabel.chat.store.TestApplication
-import com.embabel.chat.store.model.AssetData
-import com.embabel.chat.store.model.AttachmentData
-import com.embabel.chat.store.model.DataAttachmentData
 import com.embabel.chat.store.model.MessageData
-import com.embabel.chat.store.model.SessionData
-import com.embabel.chat.store.model.SimpleStoredUser
+import com.embabel.chat.store.model.StoreLayoutDeclarations
 import com.embabel.chat.store.model.TestSessionUser
 import org.drivine.connection.JdbcConnectionProvider
 import org.drivine.connection.DatabaseType
@@ -99,11 +95,7 @@ class StoreLayoutMigrationPostgresTest {
             .withStartupTimeout(Duration.ofMinutes(1))
 
         /** The README's declarations, with the test's own [TestSessionUser] as the registered user type. */
-        private val declarations = listOf(
-            SessionData::class.java, MessageData::class.java, AttachmentData::class.java,
-            AssetData::class.java, DataAttachmentData::class.java, SimpleStoredUser::class.java,
-            TestSessionUser::class.java,
-        ).flatMap { StoreLayoutMigration.declarationsOf(it) }
+        private val declarations = StoreLayoutDeclarations.all(TestSessionUser::class.java)
 
         @JvmStatic
         @DynamicPropertySource
@@ -119,6 +111,11 @@ class StoreLayoutMigrationPostgresTest {
                 val migration = StoreLayoutMigration(provider)
                 val dryRun = migration.migrate(declarations, dryRun = true)
                 check(dryRun.status == MigrationReport.Status.DRY_RUN) { "Dry run ended ${dryRun.status}: ${dryRun.message}" }
+                // The migration matters: layout 1 held these as text and whole numbers, and it rewrites them.
+                val rewritten = dryRun.properties.filter { it.changes.isNotEmpty() }.map { "${it.label}.${it.property}" }.toSet()
+                check(rewritten.containsAll(listOf("StoredMessage.createdAt", "ChatSession.lastActivityAt", "DataAttachment.createdAt"))) { "Dry run rewrites only $rewritten" }
+                // The declarations are complete: no property is left that reads as a time or a float.
+                check(dryRun.candidates.isEmpty()) { "Undeclared properties that read as times or floats: ${dryRun.candidates}" }
                 val report = migration.migrate(declarations)
                 check(report.status == MigrationReport.Status.MIGRATED) { "Migration ended ${report.status}: ${report.message}" }
             } finally {

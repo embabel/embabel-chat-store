@@ -212,18 +212,16 @@ refuses such a graph on its first connection with a `StoreLayoutException` that 
 place with Drivine's `StoreLayoutMigration`, as
 [Migrating a store layout](https://github.com/liberation-data/drivine4j/blob/main/docs/19-migrating-a-store-layout.md)
 describes: stop everything that writes to the graph, take a backup, then dry-run and migrate it,
-outside any transaction of the application's. Declare the chat store's fragments, and your own
-`StoredUser` class if you registered one:
+outside any transaction of the application's. Declare the chat store's fragments with
+`StoreLayoutDeclarations.all()`, passing your own `StoredUser` classes if you registered any (a value
+inside a `metadata` map can't be declared, and is kept as layout 1 held it):
 
 ```kotlin
-val declarations = listOf(
-    SessionData::class.java, MessageData::class.java, AttachmentData::class.java,
-    AssetData::class.java, DataAttachmentData::class.java, SimpleStoredUser::class.java,
-).flatMap { StoreLayoutMigration.declarationsOf(it) }
+val declarations = StoreLayoutDeclarations.all(MyUser::class.java)
 
 val migration = StoreLayoutMigration(provider)   // the datasource's JdbcConnectionProvider
 val dryRun = migration.migrate(declarations, dryRun = true)
-// read dryRun, then:
+// read dryRun (its candidates are properties you didn't declare that look like times or floats), then:
 val report = migration.migrate(declarations)
 ```
 
