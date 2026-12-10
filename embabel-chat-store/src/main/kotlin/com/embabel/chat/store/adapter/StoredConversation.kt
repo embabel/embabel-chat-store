@@ -215,11 +215,13 @@ class StoredConversation(
      * pending-buffer merge are the same.
      *
      * Pending is snapshotted before the DB read: a message persisted during the read leaves the
-     * pending buffer, so reading pending afterwards would miss it in both places.
+     * pending buffer, so reading pending afterwards would miss it in both places. The snapshot is
+     * one pass over the queue: `toList()` reads its size and then iterates, and throws
+     * NoSuchElementException when a write removes the last pending message in between.
      */
     val entries: List<ConversationEntry>
         get() {
-            val pendingSnapshot = pendingMessages.toList()
+            val pendingSnapshot = ArrayList(pendingMessages)
             val dbMessages = repository.getMessages(id)
             val dbMessageIds = dbMessages.mapTo(HashSet()) { it.messageId }
             val pending = pendingSnapshot.filter { it.messageData.messageId !in dbMessageIds }

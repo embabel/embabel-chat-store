@@ -198,6 +198,45 @@ vector index are Drivine `SchemaCatalog`s, and Drivine's schema manager creates 
 own form at startup. A load or a save is one statement and one round trip however many relationships it
 carries.
 
+### Upgrading a store written with an earlier Drivine
+
+The chat store runs on Drivine 10. A new store needs nothing: Drivine makes it on the first connection.
+
+**Neo4j, FalkorDB and Memgraph** hold values natively, so there is nothing to migrate. At startup the
+schema manager ensures the chat store's catalogs, and an index or constraint of another shape is
+reported as drift, never changed silently.
+
+**Postgres and Oracle** keep the graph in Drivine's tables, in a store layout. Every Drivine before 0.8.0
+(the chat store used Drivine 0.5.0 or earlier before it moved to Drivine 10) wrote store layout 1, and Drivine 10
+refuses such a graph on its first connection with a `StoreLayoutException` that names it. Migrate it in
+place with Drivine's `StoreLayoutMigration`, as
+[Migrating a store layout](https://github.com/liberation-data/drivine4j/blob/main/docs/19-migrating-a-store-layout.md)
+describes: stop everything that writes to the graph, take a backup, then dry-run and migrate it,
+outside any transaction of the application's. Declare the chat store's fragments with
+`StoreLayoutDeclarations.all()`, passing your own `StoredUser` classes if you registered any (Drivine's page names no way to declare a value inside a
+`metadata` map, so such a value is kept as layout 1 held it):
+
+```kotlin
+val declarations = StoreLayoutDeclarations.all(MyUser::class.java)
+
+val migration = StoreLayoutMigration(provider)   // the datasource's JdbcConnectionProvider
+val dryRun = migration.migrate(declarations, dryRun = true)
+// read dryRun (its candidates are properties you didn't declare that look like times or floats), then:
+val report = migration.migrate(declarations)
+```
+
+The migration drops the old indexes and makes none, so start the application before anything else
+writes: its schema catalogs make the constraints and indexes again.
+
+**The database user.** Drivine makes the graph's tables, indexes, constraints and functions on its
+first connection and at startup, running the DDL on an auto-commit connection of its own, so the user the
+application connects as needs to create them: on Postgres, CREATE on the graph's schema and ownership of
+the graph's tables; on Oracle, the graph's owner with the RESOURCE role. Drivine 10 also adds a function
+to each graph and marks a Postgres graph
+[store layout 17](https://drivine.org/store-layout/17/); an application that connects as the graph's
+owner does this itself at startup. If it connects as a user who only reads, connect once as the owner
+first.
+
 ## Durable Assistant Assets
 
 `StoredConversation` persists `DurableAsset` metadata carried by an `AssistantMessage` and

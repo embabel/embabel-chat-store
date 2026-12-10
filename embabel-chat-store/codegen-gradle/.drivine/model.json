@@ -1,0 +1,773 @@
+{
+  "$comment": "Drivine model file: this module's fragments, relationship fragments and views, written by the build. Drivine Studio reads it to browse the model and query the data. Keep it in source control: the build rewrites it when the model changes, and CI checks that it is current. Format: https://github.com/liberation-data/drivine-cypher-spec/tree/main/model",
+  "format": "drivine-model/1",
+  "generator": {
+    "library": "drivine4j",
+    "version": "10.1.0",
+    "language": "kotlin"
+  },
+  "module": "codegen-gradle",
+  "fragments": [
+    {
+      "id": "com.embabel.chat.store.model.AssetData",
+      "name": "AssetData",
+      "labels": [
+        "StoredAsset"
+      ],
+      "nodeId": "storedAssetId",
+      "properties": [
+        {
+          "name": "assetId",
+          "stored": "assetId",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "contentHash",
+          "stored": "contentHash",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "createdAt",
+          "stored": "createdAt",
+          "type": "datetime",
+          "nullable": false,
+          "source": "java.time.Instant"
+        },
+        {
+          "name": "mimeType",
+          "stored": "mimeType",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "name",
+          "stored": "name",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "sizeBytes",
+          "stored": "sizeBytes",
+          "type": "int",
+          "nullable": false,
+          "source": "kotlin.Long"
+        },
+        {
+          "name": "storageUri",
+          "stored": "storageUri",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "storedAssetId",
+          "stored": "storedAssetId",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.chat.store.model.AttachmentData",
+      "name": "AttachmentData",
+      "labels": [
+        "Attachment"
+      ],
+      "nodeId": "attachmentId",
+      "properties": [
+        {
+          "name": "attachmentId",
+          "stored": "attachmentId",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "contentHash",
+          "stored": "contentHash",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "createdAt",
+          "stored": "createdAt",
+          "type": "datetime",
+          "nullable": false,
+          "source": "java.time.Instant"
+        },
+        {
+          "name": "filename",
+          "stored": "filename",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "mimeType",
+          "stored": "mimeType",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "sizeBytes",
+          "stored": "sizeBytes",
+          "type": "int",
+          "nullable": false,
+          "source": "kotlin.Long"
+        },
+        {
+          "name": "storageUri",
+          "stored": "storageUri",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.chat.store.model.DataAttachmentData",
+      "name": "DataAttachmentData",
+      "labels": [
+        "DataAttachment"
+      ],
+      "nodeId": "dataAttachmentId",
+      "properties": [
+        {
+          "name": "createdAt",
+          "stored": "createdAt",
+          "type": "datetime",
+          "nullable": false,
+          "source": "java.time.Instant"
+        },
+        {
+          "name": "dataAttachmentId",
+          "stored": "dataAttachmentId",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "json",
+          "stored": "json",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "title",
+          "stored": "title",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "type",
+          "stored": "type",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.chat.store.model.MessageData",
+      "name": "MessageData",
+      "labels": [
+        "StoredMessage"
+      ],
+      "nodeId": "messageId",
+      "stamp": true,
+      "properties": [
+        {
+          "name": "content",
+          "stored": "content",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "createdAt",
+          "stored": "createdAt",
+          "type": "datetime",
+          "nullable": false,
+          "source": "java.time.Instant"
+        },
+        {
+          "name": "embedding",
+          "stored": "embedding",
+          "type": "list",
+          "of": "float",
+          "nullable": true,
+          "vector": {
+            "similarity": "COSINE"
+          },
+          "source": "kotlin.FloatArray"
+        },
+        {
+          "name": "embeddingModel",
+          "stored": "embeddingModel",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "inReplyTo",
+          "stored": "inReplyTo",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "messageId",
+          "stored": "messageId",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "metadata",
+          "stored": "metadata",
+          "type": "map",
+          "of": "any",
+          "nullable": true,
+          "source": "kotlin.collections.Map<kotlin.String, kotlin.Any>"
+        },
+        {
+          "name": "narration",
+          "stored": "narration",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "role",
+          "stored": "role",
+          "type": "enum",
+          "values": [
+            "USER",
+            "ASSISTANT",
+            "SYSTEM"
+          ],
+          "nullable": false,
+          "source": "com.embabel.chat.MessageRole"
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.chat.store.model.SessionData",
+      "name": "SessionData",
+      "labels": [
+        "ChatSession"
+      ],
+      "nodeId": "sessionId",
+      "stamp": true,
+      "properties": [
+        {
+          "name": "createdAt",
+          "stored": "createdAt",
+          "type": "datetime",
+          "nullable": false,
+          "source": "java.time.Instant"
+        },
+        {
+          "name": "kind",
+          "stored": "kind",
+          "type": "string",
+          "nullable": false,
+          "whenAbsent": "default",
+          "index": "range",
+          "source": "kotlin.String"
+        },
+        {
+          "name": "lastActivityAt",
+          "stored": "lastActivityAt",
+          "type": "datetime",
+          "nullable": false,
+          "whenAbsent": "default",
+          "index": "range",
+          "source": "java.time.Instant"
+        },
+        {
+          "name": "metadata",
+          "stored": "metadata",
+          "type": "map",
+          "of": "any",
+          "nullable": true,
+          "source": "kotlin.collections.Map<kotlin.String, kotlin.Any>"
+        },
+        {
+          "name": "sessionId",
+          "stored": "sessionId",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "title",
+          "stored": "title",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.chat.store.model.SessionRef",
+      "name": "SessionRef",
+      "labels": [
+        "ChatSession"
+      ],
+      "nodeId": "sessionId",
+      "properties": [
+        {
+          "name": "sessionId",
+          "stored": "sessionId",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.chat.store.model.SimpleStoredUser",
+      "name": "SimpleStoredUser",
+      "labels": [
+        "User",
+        "SimpleStoredUser"
+      ],
+      "nodeId": "id",
+      "properties": [
+        {
+          "name": "displayName",
+          "stored": "displayName",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "email",
+          "stored": "email",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "id",
+          "stored": "id",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "username",
+          "stored": "username",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.chat.store.model.StoredUser",
+      "name": "StoredUser",
+      "labels": [
+        "User"
+      ],
+      "nodeId": "id",
+      "subtypesComplete": false,
+      "properties": [
+        {
+          "name": "displayName",
+          "stored": "displayName",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "email",
+          "stored": "email",
+          "type": "string",
+          "nullable": true,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "id",
+          "stored": "id",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        },
+        {
+          "name": "username",
+          "stored": "username",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.chat.store.model.UserRef",
+      "name": "UserRef",
+      "labels": [
+        "User"
+      ],
+      "nodeId": "id",
+      "properties": [
+        {
+          "name": "id",
+          "stored": "id",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        }
+      ]
+    }
+  ],
+  "relationshipFragments": [],
+  "views": [
+    {
+      "id": "com.embabel.chat.store.model.AttributedMessage",
+      "name": "AttributedMessage",
+      "root": {
+        "field": "message",
+        "fragment": "com.embabel.chat.store.model.MessageData"
+      },
+      "relationships": [
+        {
+          "field": "assets",
+          "type": "HAS_ASSET",
+          "direction": "OUTGOING",
+          "target": "com.embabel.chat.store.model.AssetData",
+          "many": true,
+          "required": false
+        },
+        {
+          "field": "attachments",
+          "type": "HAS_ATTACHMENT",
+          "direction": "OUTGOING",
+          "target": "com.embabel.chat.store.model.AttachmentData",
+          "many": true,
+          "required": false
+        },
+        {
+          "field": "author",
+          "type": "AUTHORED_BY",
+          "direction": "OUTGOING",
+          "target": "com.embabel.chat.store.model.UserRef",
+          "many": false,
+          "required": false
+        },
+        {
+          "field": "dataAttachments",
+          "type": "HAS_DATA_ATTACHMENT",
+          "direction": "OUTGOING",
+          "target": "com.embabel.chat.store.model.DataAttachmentData",
+          "many": true,
+          "required": false
+        },
+        {
+          "field": "recipients",
+          "type": "SENT_TO",
+          "direction": "OUTGOING",
+          "target": "com.embabel.chat.store.model.UserRef",
+          "many": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.chat.store.model.DeletableMessage",
+      "name": "DeletableMessage",
+      "root": {
+        "field": "message",
+        "fragment": "com.embabel.chat.store.model.MessageData"
+      },
+      "relationships": [
+        {
+          "field": "assets",
+          "type": "HAS_ASSET",
+          "direction": "OUTGOING",
+          "target": "com.embabel.chat.store.model.AssetData",
+          "many": true,
+          "required": false
+        },
+        {
+          "field": "attachments",
+          "type": "HAS_ATTACHMENT",
+          "direction": "OUTGOING",
+          "target": "com.embabel.chat.store.model.AttachmentData",
+          "many": true,
+          "required": false
+        },
+        {
+          "field": "dataAttachments",
+          "type": "HAS_DATA_ATTACHMENT",
+          "direction": "OUTGOING",
+          "target": "com.embabel.chat.store.model.DataAttachmentData",
+          "many": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.chat.store.model.DeletableSession",
+      "name": "DeletableSession",
+      "root": {
+        "field": "session",
+        "fragment": "com.embabel.chat.store.model.SessionData"
+      },
+      "relationships": [
+        {
+          "field": "messages",
+          "type": "HAS_MESSAGE",
+          "direction": "OUTGOING",
+          "target": "com.embabel.chat.store.model.DeletableMessage",
+          "many": true,
+          "required": false
+        },
+        {
+          "field": "parts",
+          "type": "PART_OF",
+          "direction": "INCOMING",
+          "target": "com.embabel.chat.store.model.DeletableSession",
+          "many": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.chat.store.model.MessageInSession",
+      "name": "MessageInSession",
+      "root": {
+        "field": "message",
+        "fragment": "com.embabel.chat.store.model.MessageData"
+      },
+      "relationships": [
+        {
+          "field": "session",
+          "type": "HAS_MESSAGE",
+          "direction": "INCOMING",
+          "target": "com.embabel.chat.store.model.SessionRef",
+          "many": false,
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.chat.store.model.NewMessageInSession",
+      "name": "NewMessageInSession",
+      "root": {
+        "field": "session",
+        "fragment": "com.embabel.chat.store.model.SessionRef"
+      },
+      "relationships": [
+        {
+          "field": "message",
+          "type": "HAS_MESSAGE",
+          "direction": "OUTGOING",
+          "target": "com.embabel.chat.store.model.AttributedMessage",
+          "many": false,
+          "required": true
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.chat.store.model.SessionParticipants",
+      "name": "SessionParticipants",
+      "root": {
+        "field": "session",
+        "fragment": "com.embabel.chat.store.model.SessionData"
+      },
+      "relationships": [
+        {
+          "field": "participants",
+          "target": "com.embabel.chat.store.model.StoredUser",
+          "many": true,
+          "required": false,
+          "readOnly": true,
+          "path": [
+            {
+              "type": "HAS_MESSAGE",
+              "direction": "OUTGOING",
+              "label": "StoredMessage"
+            },
+            {
+              "type": "AUTHORED_BY",
+              "direction": "OUTGOING",
+              "label": "User"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.chat.store.model.SessionSummary",
+      "name": "SessionSummary",
+      "root": {
+        "field": "session",
+        "fragment": "com.embabel.chat.store.model.SessionData"
+      },
+      "relationships": [
+        {
+          "field": "heldWith",
+          "type": "WITH",
+          "direction": "OUTGOING",
+          "target": "com.embabel.chat.store.model.StoredUser",
+          "many": false,
+          "required": false
+        },
+        {
+          "field": "owner",
+          "type": "OWNED_BY",
+          "direction": "OUTGOING",
+          "target": "com.embabel.chat.store.model.StoredUser",
+          "many": false,
+          "required": true
+        },
+        {
+          "field": "partOf",
+          "type": "PART_OF",
+          "direction": "OUTGOING",
+          "target": "com.embabel.chat.store.model.SessionRef",
+          "many": false,
+          "required": false
+        },
+        {
+          "field": "startedBy",
+          "target": "com.embabel.chat.store.model.StoredUser",
+          "many": false,
+          "required": false,
+          "readOnly": true,
+          "path": [
+            {
+              "type": "HAS_MESSAGE",
+              "direction": "OUTGOING",
+              "label": "StoredMessage",
+              "orderBy": "messageId",
+              "ascending": true
+            },
+            {
+              "type": "AUTHORED_BY",
+              "direction": "OUTGOING",
+              "label": "User"
+            }
+          ]
+        }
+      ],
+      "aggregates": [
+        {
+          "field": "messageCount",
+          "function": "COUNT",
+          "type": "HAS_MESSAGE",
+          "direction": "OUTGOING"
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.chat.store.model.SimpleStoredMessage",
+      "name": "SimpleStoredMessage",
+      "root": {
+        "field": "message",
+        "fragment": "com.embabel.chat.store.model.MessageData"
+      },
+      "relationships": [
+        {
+          "field": "assets",
+          "type": "HAS_ASSET",
+          "direction": "OUTGOING",
+          "target": "com.embabel.chat.store.model.AssetData",
+          "many": true,
+          "required": false
+        },
+        {
+          "field": "attachments",
+          "type": "HAS_ATTACHMENT",
+          "direction": "OUTGOING",
+          "target": "com.embabel.chat.store.model.AttachmentData",
+          "many": true,
+          "required": false
+        },
+        {
+          "field": "author",
+          "type": "AUTHORED_BY",
+          "direction": "OUTGOING",
+          "target": "com.embabel.chat.store.model.StoredUser",
+          "many": false,
+          "required": false
+        },
+        {
+          "field": "dataAttachments",
+          "type": "HAS_DATA_ATTACHMENT",
+          "direction": "OUTGOING",
+          "target": "com.embabel.chat.store.model.DataAttachmentData",
+          "many": true,
+          "required": false
+        },
+        {
+          "field": "recipients",
+          "type": "SENT_TO",
+          "direction": "OUTGOING",
+          "target": "com.embabel.chat.store.model.StoredUser",
+          "many": true,
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.chat.store.model.StoredSession",
+      "name": "StoredSession",
+      "root": {
+        "field": "session",
+        "fragment": "com.embabel.chat.store.model.SessionData"
+      },
+      "relationships": [
+        {
+          "field": "heldWith",
+          "type": "WITH",
+          "direction": "OUTGOING",
+          "target": "com.embabel.chat.store.model.StoredUser",
+          "many": false,
+          "required": false
+        },
+        {
+          "field": "messages",
+          "type": "HAS_MESSAGE",
+          "direction": "OUTGOING",
+          "target": "com.embabel.chat.store.model.SimpleStoredMessage",
+          "many": true,
+          "required": false,
+          "sortedBy": {
+            "property": "message.messageId",
+            "ascending": true
+          }
+        },
+        {
+          "field": "owner",
+          "type": "OWNED_BY",
+          "direction": "OUTGOING",
+          "target": "com.embabel.chat.store.model.StoredUser",
+          "many": false,
+          "required": true
+        },
+        {
+          "field": "partOf",
+          "type": "PART_OF",
+          "direction": "OUTGOING",
+          "target": "com.embabel.chat.store.model.SessionRef",
+          "many": false,
+          "required": false
+        }
+      ]
+    }
+  ]
+}
