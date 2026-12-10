@@ -213,8 +213,8 @@ place with Drivine's `StoreLayoutMigration`, as
 [Migrating a store layout](https://github.com/liberation-data/drivine4j/blob/main/docs/19-migrating-a-store-layout.md)
 describes: stop everything that writes to the graph, take a backup, then dry-run and migrate it,
 outside any transaction of the application's. Declare the chat store's fragments with
-`StoreLayoutDeclarations.all()`, passing your own `StoredUser` classes if you registered any (a value
-inside a `metadata` map can't be declared, and is kept as layout 1 held it):
+`StoreLayoutDeclarations.all()`, passing your own `StoredUser` classes if you registered any (Drivine's page names no way to declare a value inside a
+`metadata` map, so such a value is kept as layout 1 held it):
 
 ```kotlin
 val declarations = StoreLayoutDeclarations.all(MyUser::class.java)
