@@ -37,9 +37,11 @@ open class DeletedSessionAssetCleaner(private val assetStore: AssetStore) {
 
     @EventListener
     open fun onSessionDeleted(event: SessionDeletedEvent) {
+        var deleted = 0
         event.assets.forEach { asset ->
             try {
                 assetStore.delete(asset.toAsset())
+                deleted++
             } catch (e: Exception) {
                 logger.warn(
                     "Could not delete the content of asset {} ({}) of deleted session {}; it is left in the asset store",
@@ -47,8 +49,8 @@ open class DeletedSessionAssetCleaner(private val assetStore: AssetStore) {
                 )
             }
         }
-        if (event.assets.isNotEmpty()) {
-            logger.debug("Deleted the content of {} assets of session {}", event.assets.size, event.sessionId)
+        if (deleted > 0) {
+            logger.debug("Deleted the content of {} assets of session {}", deleted, event.sessionId)
         }
     }
 }
