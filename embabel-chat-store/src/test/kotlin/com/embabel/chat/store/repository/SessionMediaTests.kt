@@ -122,6 +122,17 @@ abstract class SessionMediaTests {
     }
 
     @Test
+    fun `an asset or attachment that no session holds is not found`() {
+        val stray = asset(message(MessageRole.ASSISTANT), "stray")
+        val strayFile = attachment("stray.txt")
+        graphObjectManager.save(stray)
+        graphObjectManager.save(strayFile)
+
+        assertNull(chatSessionRepository.findAsset(stray.storedAssetId))
+        assertNull(chatSessionRepository.findAttachment(strayFile.attachmentId))
+    }
+
+    @Test
     fun `media of a session that is part of another names that session, and the owner they share`() {
         val thread = UUIDv7.generateString()
         chatSessionRepository.createSession(thread, owner, "Thread", SessionWrite(kind = "thread"))

@@ -58,7 +58,8 @@ data class DeletableMessage(
 
     /**
      * The message's durable asset metadata, deleted with it.
-     * External content retention remains the asset store's responsibility.
+     * The content they name is outside the graph: [DeletableSessionMedia] reads it before the
+     * delete, so that it is announced in a `SessionDeletedEvent`.
      */
     @GraphRelationship(type = "HAS_ASSET", direction = Direction.OUTGOING)
     val assets: List<AssetData> = emptyList(),
