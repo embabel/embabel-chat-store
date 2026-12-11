@@ -20,6 +20,7 @@ import com.embabel.common.ai.model.EmbeddingService
 import com.embabel.chat.ConversationFactory
 import com.embabel.chat.ConversationFactoryProvider
 import com.embabel.chat.MapConversationFactoryProvider
+import com.embabel.chat.spi.AssetStore
 import com.embabel.chat.store.adapter.LlmTitleGenerator
 import com.embabel.chat.store.adapter.StoredConversationFactory
 import com.embabel.chat.store.adapter.TitleGenerator
@@ -213,6 +214,30 @@ open class ChatStoreAutoConfiguration {
         repository: ChatSessionRepository,
         properties: ChatStoreProperties,
     ): MessageReembedder = MessageReembedder(repository) { dimensions -> vectorIndexSpec(properties, dimensions) }
+
+    /**
+     * Deletes a deleted session's asset content through the application's [AssetStore]: see
+     * [DeletedSessionAssetCleaner]. The repository publishes the event it listens for when it was
+     * given an `ApplicationEventPublisher`.
+     *
+     * Only created if:
+     * - An [AssetStore] bean is available
+     * - No existing [DeletedSessionAssetCleaner] bean
+     * - `embabel.chat.store.delete-asset-content` is true (the default)
+     */
+    @Bean
+    @ConditionalOnBean(AssetStore::class)
+    @ConditionalOnMissingBean(DeletedSessionAssetCleaner::class)
+    @ConditionalOnProperty(
+        prefix = "embabel.chat.store",
+        name = ["delete-asset-content"],
+        havingValue = "true",
+        matchIfMissing = true,
+    )
+    open fun deletedSessionAssetCleaner(assetStore: AssetStore): DeletedSessionAssetCleaner {
+        logger.info("Deleting asset content with sessions through {}", assetStore.javaClass.simpleName)
+        return DeletedSessionAssetCleaner(assetStore)
+    }
 
     companion object {
 

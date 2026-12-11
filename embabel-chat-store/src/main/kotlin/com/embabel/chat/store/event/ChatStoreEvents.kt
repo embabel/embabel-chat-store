@@ -15,6 +15,8 @@
  */
 package com.embabel.chat.store.event
 
+import com.embabel.chat.store.model.AssetData
+import com.embabel.chat.store.model.AttachmentData
 import com.embabel.chat.store.model.StoredSession
 import com.embabel.common.core.types.Timestamped
 import java.time.Instant
@@ -39,14 +41,32 @@ data class SessionCreatedEvent(
 ) : ChatStoreEvent
 
 /**
- * Event published when a session is deleted.
+ * Event published when a session is deleted, once the delete has committed.
+ *
+ * The graph no longer holds what [assets] and [attachments] describe, but the content their
+ * `storageUri`s name is still where it was: this event is how it is deleted with the session. With
+ * an `AssetStore` bean, the chat store's auto-configuration deletes each asset's content through
+ * it. Attachments are left to the host: `AssetStore` holds `DurableAsset`s only, and an
+ * attachment's `storageUri` is resolved by the host that stored it.
+ *
+ * Published by `ChatSessionRepositoryImpl.deleteSession` when it was given an
+ * `ApplicationEventPublisher` and the session existed: after the transaction commits when the
+ * delete runs in one, so a delete rolled back publishes nothing, or straight after the delete
+ * when there is none.
  *
  * @param sessionId the ID of the deleted session
  * @param timestamp when the event occurred
+ * @param assets the asset metadata the delete removed: the session's, then those of the sessions
+ * that were part of it, each in the order of the messages that held them
+ * @param attachments the file attachment metadata the delete removed, likewise
+ * @param partSessionIds the sessions that were part of this one, deleted with it
  */
-data class SessionDeletedEvent(
+data class SessionDeletedEvent @JvmOverloads constructor(
     val sessionId: String,
-    override val timestamp: Instant = Instant.now()
+    override val timestamp: Instant = Instant.now(),
+    val assets: List<AssetData> = emptyList(),
+    val attachments: List<AttachmentData> = emptyList(),
+    val partSessionIds: List<String> = emptyList(),
 ) : ChatStoreEvent
 
 /**

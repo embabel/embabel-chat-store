@@ -259,8 +259,59 @@ implementations remain available while the message is pending in memory but cann
 after a reload. Applications should materialize temporary assets before adding the assistant
 message to a stored conversation.
 
-Deleting a session deletes its `StoredAsset` metadata nodes. It does not delete externally stored
-content; retention and content deletion remain the responsibility of the corresponding `AssetStore`.
+### Serving a session's assets and attachments
+
+A host that serves a conversation's media (a picture the agent drew, a file the user uploaded) looks
+the ID up first, and checks that the caller may read the session that holds it:
+
+```kotlin
+val found = repository.findAsset(storedAssetId)            // or findAttachment(attachmentId)
+    ?: return notFound()
+if (found.ownerId != caller.id) return forbidden()          // found.sessionId, found.messageId too
+assetStore.open(found.asset.toAsset()).use { stream -> ... }
+```
+
+`repository.assets(sessionId)` and `repository.attachments(sessionId)` list a session's metadata in
+the order of the messages that hold it; several on one message come in no set order, and the
+sessions that are part of it are listed by their own IDs. Each lookup and list is one query, rooted
+on the asset, the attachment or the session by its ID, and walks past the messages without loading
+them. A session that is part of another names itself, and is owned by the owner of the session it is
+part of.
+
+### Deleting a session's content
+
+Deleting a session deletes its `StoredAsset` and `Attachment` metadata nodes, and those of the
+sessions that are part of it. The content their `storageUri`s name is outside the graph, so the
+repository announces it: given an `ApplicationEventPublisher`, `deleteSession` reads the metadata
+before the delete and publishes a `SessionDeletedEvent` once the delete commits.
+
+| Field | Description |
+|-------|-------------|
+| `sessionId` | The deleted session |
+| `assets` | Its `AssetData`, then that of the sessions that were part of it, each in message order |
+| `attachments` | Its `AttachmentData`, likewise |
+| `partSessionIds` | The sessions that were part of it, deleted with it |
+
+The event follows the commit of the transaction the delete runs in, so a delete that is rolled back
+announces nothing; without a transaction it follows the delete. A listener that throws is logged, and
+the session stays deleted. A repository built without a publisher deletes as before and announces
+nothing, as does `deleteAll`.
+
+**Assets are deleted for you.** When the application has an `AssetStore` bean, the auto-configuration
+adds a listener that deletes each deleted asset's content through `AssetStore.delete`. A delete that
+fails is logged, and the others go ahead. To keep the content, set
+`embabel.chat.store.delete-asset-content: false`, or define your own `DeletedSessionAssetCleaner`.
+
+**Attachments are yours to delete.** `AssetStore` holds `DurableAsset`s only, and an attachment's
+`storageUri` is resolved by the host that stored it, so the chat store never deletes attachment
+content. Listen for the event:
+
+```kotlin
+@EventListener
+fun onSessionDeleted(event: SessionDeletedEvent) {
+    event.attachments.forEach { uploads.delete(it.storageUri) }
+}
+```
 
 ## Message Events
 
@@ -463,7 +514,8 @@ repository.countSessionsForUser(userId, SessionFilter(includeParts = true))
 ```
 
 **Deleting** a session deletes the sessions that are part of it, with their messages. The users they
-are owned by, held with or written by are kept. Since a session is part of a top-level session only,
+are owned by, held with or written by are kept. Their assets' and attachments' content is announced
+with the session's: see [Deleting a session's content](#deleting-a-sessions-content). Since a session is part of a top-level session only,
 the delete reaches one level; if something written below the repository ever nested a session deeper,
 the delete is refused before anything is written rather than leaving that session behind.
 
@@ -771,6 +823,7 @@ embabel:
     store:
       enabled: true                  # default
       title-after-message-count: 1   # default: regenerate title every N messages
+      delete-asset-content: true     # default: delete a deleted session's assets through the AssetStore
       vector-index:
         enabled: true                # default: declare the message vector index
         similarity-function: cosine  # default
@@ -789,6 +842,7 @@ Beans auto-configured:
 | `chatStoreVectorIndexSchema` | `Ai` bean + property | The message vector index, at the embedding model's width |
 | `messageReembedder` | `ChatSessionRepository` | Re-embeds messages and remakes the vector index |
 | `sessionEventAwaiter` | — | Waits on a session's persistence events |
+| `deletedSessionAssetCleaner` | `AssetStore` bean + property | Deletes a deleted session's asset content |
 
 Each of these can be overridden by defining your own bean of the same type.
 
