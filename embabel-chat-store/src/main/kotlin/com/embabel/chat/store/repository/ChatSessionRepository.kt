@@ -17,6 +17,8 @@ package com.embabel.chat.store.repository
 
 import com.embabel.chat.store.model.AttachmentData
 import com.embabel.chat.store.model.AssetData
+import com.embabel.chat.store.model.AssetInSession
+import com.embabel.chat.store.model.AttachmentInSession
 import com.embabel.chat.store.model.MessageData
 import com.embabel.chat.store.model.SessionData
 import com.embabel.chat.store.model.SessionSummary
@@ -372,9 +374,61 @@ interface ChatSessionRepository {
      * Delete a session and all its messages, and the sessions that are part of it with theirs.
      * The users they are owned by, held with, or written by are kept.
      *
+     * The asset and attachment metadata of those messages goes with them, but not the content it
+     * names. [ChatSessionRepositoryImpl] given an event publisher publishes a
+     * [com.embabel.chat.store.event.SessionDeletedEvent] carrying that metadata once the delete
+     * has committed, so the content can be deleted too.
+     *
      * @param sessionId the session ID
      */
     fun deleteSession(sessionId: String)
+
+    // ==================== Assets and Attachments ====================
+
+    /**
+     * Find an asset's metadata by its `storedAssetId`, with the message, session and owner that hold
+     * it: what a host checks, before it serves the content, that the caller may read the session.
+     *
+     * The default finds nothing: an implementation that does not support it has no lookup by asset.
+     *
+     * @param storedAssetId the asset's [AssetData.storedAssetId]
+     * @return the asset where it is held, or null when no session holds an asset of this ID
+     */
+    fun findAsset(storedAssetId: String): AssetInSession? = null
+
+    /**
+     * Find a file attachment's metadata by its `attachmentId`, with the message, session and owner
+     * that hold it. See [findAsset].
+     *
+     * The default finds nothing: an implementation that does not support it has no lookup by
+     * attachment.
+     *
+     * @param attachmentId the attachment's [AttachmentData.attachmentId]
+     * @return the attachment where it is held, or null when no session holds an attachment of this ID
+     */
+    fun findAttachment(attachmentId: String): AttachmentInSession? = null
+
+    /**
+     * List a session's asset metadata, in the order of the messages that hold it. Several assets of
+     * one message come in no set order. The sessions that are part of this one are not included:
+     * list each of those by its own ID.
+     *
+     * The default reads them from [getMessages], which loads every message; a database-backed
+     * implementation should read them in one query, as [ChatSessionRepositoryImpl] does.
+     *
+     * @param sessionId the session ID
+     * @return the session's assets; empty when it has none or does not exist
+     */
+    fun assets(sessionId: String): List<AssetData> = getMessages(sessionId).flatMap { it.assets }
+
+    /**
+     * List a session's file attachment metadata, in the order of the messages that hold it. See
+     * [assets].
+     *
+     * @param sessionId the session ID
+     * @return the session's attachments; empty when it has none or does not exist
+     */
+    fun attachments(sessionId: String): List<AttachmentData> = getMessages(sessionId).flatMap { it.attachments }
 
     // ==================== Message Operations ====================
 
@@ -502,7 +556,8 @@ interface ChatSessionRepository {
     // ==================== Bulk Operations ====================
 
     /**
-     * Delete all sessions (for testing).
+     * Delete all sessions (for testing). Publishes no
+     * [com.embabel.chat.store.event.SessionDeletedEvent]: content outside the graph is left as it is.
      */
     fun deleteAll()
 }

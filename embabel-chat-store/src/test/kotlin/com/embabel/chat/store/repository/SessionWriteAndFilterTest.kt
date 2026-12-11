@@ -16,15 +16,19 @@
 package com.embabel.chat.store.repository
 
 import com.embabel.chat.MessageRole
+import com.embabel.chat.store.model.AssetData
+import com.embabel.chat.store.model.AttachmentData
 import com.embabel.chat.store.model.MessageData
 import com.embabel.chat.store.model.SessionData
 import com.embabel.chat.store.model.SessionRef
 import com.embabel.chat.store.model.SessionSummary
+import com.embabel.chat.store.model.SimpleStoredMessage
 import com.embabel.chat.store.model.StoredSession
 import com.embabel.chat.store.model.StoredUser
 import com.embabel.chat.store.model.TestSessionUser
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -116,6 +120,34 @@ class SessionWriteAndFilterTest {
             repository.listSessionSummariesForUser("owner", SessionPageRequest(filter = SessionFilter(kind = "chat"))).items,
         )
         assertEquals(2, repository.countSessionsForUser("owner", SessionFilter(kind = "chat", includeParts = true)))
+    }
+
+    @Test
+    fun `a repository that predates media lookups finds nothing by ID and lists media from its messages`() {
+        val first = MessageData("m1", MessageRole.USER, "hi", Instant.EPOCH)
+        val second = MessageData("m2", MessageRole.ASSISTANT, "there", Instant.EPOCH)
+        val file = AttachmentData.of("a.txt", "text/plain", 1, "b".repeat(64), "file://a")
+        val picture = AssetData(
+            storedAssetId = "m2:p", assetId = "p", name = "p.png", mimeType = "image/png", sizeBytes = 1,
+            contentHash = "a".repeat(64), storageUri = "asset://p", createdAt = Instant.EPOCH,
+        )
+        val delegate = mock<ChatSessionRepository> {
+            on { getMessages("s") } doReturn listOf(
+                SimpleStoredMessage(first, attachments = listOf(file)),
+                SimpleStoredMessage(second, assets = listOf(picture)),
+            )
+        }
+        val repository = object : ChatSessionRepository by delegate {
+            override fun findAsset(storedAssetId: String) = super<ChatSessionRepository>.findAsset(storedAssetId)
+            override fun findAttachment(attachmentId: String) = super<ChatSessionRepository>.findAttachment(attachmentId)
+            override fun assets(sessionId: String) = super<ChatSessionRepository>.assets(sessionId)
+            override fun attachments(sessionId: String) = super<ChatSessionRepository>.attachments(sessionId)
+        }
+
+        assertNull(repository.findAsset(picture.storedAssetId))
+        assertNull(repository.findAttachment(file.attachmentId))
+        assertEquals(listOf(picture), repository.assets("s"))
+        assertEquals(listOf(file), repository.attachments("s"))
     }
 
     /**

@@ -16,15 +16,20 @@
 package com.embabel.chat.store.repository
 
 import com.embabel.chat.store.event.SessionCreatedEvent
+import com.embabel.chat.store.event.SessionDeletedEvent
 import com.embabel.chat.store.model.AttachmentData
 import com.embabel.chat.store.model.AssetData
+import com.embabel.chat.store.model.AssetInSession
+import com.embabel.chat.store.model.AttachmentInSession
 import com.embabel.chat.store.model.AttributedMessage
 import com.embabel.chat.store.model.DeletableSession
+import com.embabel.chat.store.model.DeletableSessionMedia
 import com.embabel.chat.store.model.MessageData
 import com.embabel.chat.store.model.MessageInSession
 import com.embabel.chat.store.model.NewMessageInSession
 import com.embabel.chat.store.model.SessionData
 import com.embabel.chat.store.model.SessionDataProperties
+import com.embabel.chat.store.model.SessionMedia
 import com.embabel.chat.store.model.SessionParticipants
 import com.embabel.chat.store.model.SessionRef
 import com.embabel.chat.store.model.SessionRefProperties
@@ -61,6 +66,8 @@ import org.drivine.query.dsl.query
 import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionSynchronization
+import org.springframework.transaction.support.TransactionSynchronizationManager
 import java.time.Clock
 import java.time.Instant
 import java.util.Optional
@@ -530,15 +537,70 @@ open class ChatSessionRepositoryImpl(
             ?: throw IllegalArgumentException("Session not found: $sessionId")
     }
 
+    /**
+     * With an [eventPublisher], reads first what the cascade will take that names content outside
+     * the graph, and publishes it in a [SessionDeletedEvent] once the delete has committed. Without
+     * one, the delete is all there is.
+     */
     @Transactional
     override fun deleteSession(sessionId: String) {
+        // Read before the delete: once the cascade has run, nothing names the content any more. One
+        // query, rooted on the session, that walks the messages without loading them.
+        val media = eventPublisher?.let { graphObjectManager.load<DeletableSessionMedia>(sessionId) }
         // Cascade through DeletableSession so the session, its messages, and the sessions
         // that are part of it with theirs, are hard-deleted. The view declares only
         // HAS_MESSAGE and PART_OF, so the cascade cannot reach the owner, the WITH user or
         // message authors/recipients — DETACH DELETE drops those edges while leaving every
         // :User intact.
         graphObjectManager.delete<DeletableSession>(sessionId, CascadeType.DELETE_ALL)
+        media?.let { publishAfterCommit(it.toDeletedEvent()) }
     }
+
+    @Transactional(readOnly = true)
+    override fun findAsset(storedAssetId: String): AssetInSession? =
+        graphObjectManager.load<AssetInSession>(storedAssetId)
+
+    @Transactional(readOnly = true)
+    override fun findAttachment(attachmentId: String): AttachmentInSession? =
+        graphObjectManager.load<AttachmentInSession>(attachmentId)
+
+    @Transactional(readOnly = true)
+    override fun assets(sessionId: String): List<AssetData> =
+        graphObjectManager.load<SessionMedia>(sessionId)?.assets ?: emptyList()
+
+    @Transactional(readOnly = true)
+    override fun attachments(sessionId: String): List<AttachmentData> =
+        graphObjectManager.load<SessionMedia>(sessionId)?.attachments ?: emptyList()
+
+    /**
+     * Publish [event] once the transaction this runs in commits, so a delete that is rolled back
+     * announces nothing; straight away when there is no transaction. The delete has been made by
+     * then, so a listener that throws is logged, not passed on to the caller as a failed delete.
+     */
+    private fun publishAfterCommit(event: SessionDeletedEvent) {
+        val publisher = eventPublisher ?: return
+        val publish = {
+            try {
+                publisher.publishEvent(event)
+            } catch (e: RuntimeException) {
+                logger.error("A listener failed on the deletion of session {}; the session stays deleted", event.sessionId, e)
+            }
+        }
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(object : TransactionSynchronization {
+                override fun afterCommit() = publish()
+            })
+        } else {
+            publish()
+        }
+    }
+
+    private fun DeletableSessionMedia.toDeletedEvent() = SessionDeletedEvent(
+        sessionId = session.sessionId,
+        assets = assets + partAssets,
+        attachments = attachments + partAttachments,
+        partSessionIds = parts.map { it.sessionId },
+    )
 
     @Transactional
     override fun addMessage(

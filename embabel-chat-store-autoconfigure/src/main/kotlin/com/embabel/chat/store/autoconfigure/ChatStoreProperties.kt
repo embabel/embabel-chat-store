@@ -38,6 +38,15 @@ class ChatStoreProperties {
     var titleAfterMessageCount: Int = 1
 
     /**
+     * Whether a deleted session's asset content is deleted through the application's
+     * `AssetStore` bean, when there is one. Set false to keep the content, for a store that
+     * shares it between sessions or keeps it on a retention policy of its own. File attachments'
+     * content is never deleted by the chat store: see `SessionDeletedEvent`.
+     * Default: true
+     */
+    var deleteAssetContent: Boolean = true
+
+    /**
      * Vector index configuration for chat-message embeddings. The graph-database
      * flavour is detected automatically from Drivine's connection type; no override
      * is needed for the standard Neo4j / Memgraph / FalkorDB configurations.

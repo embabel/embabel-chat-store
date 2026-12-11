@@ -263,6 +263,23 @@
       ]
     },
     {
+      "id": "com.embabel.chat.store.model.MessageRef",
+      "name": "MessageRef",
+      "labels": [
+        "StoredMessage"
+      ],
+      "nodeId": "messageId",
+      "properties": [
+        {
+          "name": "messageId",
+          "stored": "messageId",
+          "type": "string",
+          "nullable": false,
+          "source": "kotlin.String"
+        }
+      ]
+    },
+    {
       "id": "com.embabel.chat.store.model.SessionData",
       "name": "SessionData",
       "labels": [
@@ -436,6 +453,140 @@
   "relationshipFragments": [],
   "views": [
     {
+      "id": "com.embabel.chat.store.model.AssetInSession",
+      "name": "AssetInSession",
+      "root": {
+        "field": "asset",
+        "fragment": "com.embabel.chat.store.model.AssetData"
+      },
+      "relationships": [
+        {
+          "field": "message",
+          "target": "com.embabel.chat.store.model.MessageRef",
+          "many": false,
+          "required": true,
+          "readOnly": true,
+          "path": [
+            {
+              "type": "HAS_ASSET",
+              "direction": "INCOMING",
+              "label": "StoredMessage"
+            }
+          ]
+        },
+        {
+          "field": "owner",
+          "target": "com.embabel.chat.store.model.UserRef",
+          "many": false,
+          "required": true,
+          "readOnly": true,
+          "path": [
+            {
+              "type": "HAS_ASSET",
+              "direction": "INCOMING",
+              "label": "StoredMessage"
+            },
+            {
+              "type": "HAS_MESSAGE",
+              "direction": "INCOMING",
+              "label": "ChatSession"
+            },
+            {
+              "type": "OWNED_BY",
+              "direction": "OUTGOING",
+              "label": "User"
+            }
+          ]
+        },
+        {
+          "field": "session",
+          "target": "com.embabel.chat.store.model.SessionRef",
+          "many": false,
+          "required": true,
+          "readOnly": true,
+          "path": [
+            {
+              "type": "HAS_ASSET",
+              "direction": "INCOMING",
+              "label": "StoredMessage"
+            },
+            {
+              "type": "HAS_MESSAGE",
+              "direction": "INCOMING",
+              "label": "ChatSession"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.chat.store.model.AttachmentInSession",
+      "name": "AttachmentInSession",
+      "root": {
+        "field": "attachment",
+        "fragment": "com.embabel.chat.store.model.AttachmentData"
+      },
+      "relationships": [
+        {
+          "field": "message",
+          "target": "com.embabel.chat.store.model.MessageRef",
+          "many": false,
+          "required": true,
+          "readOnly": true,
+          "path": [
+            {
+              "type": "HAS_ATTACHMENT",
+              "direction": "INCOMING",
+              "label": "StoredMessage"
+            }
+          ]
+        },
+        {
+          "field": "owner",
+          "target": "com.embabel.chat.store.model.UserRef",
+          "many": false,
+          "required": true,
+          "readOnly": true,
+          "path": [
+            {
+              "type": "HAS_ATTACHMENT",
+              "direction": "INCOMING",
+              "label": "StoredMessage"
+            },
+            {
+              "type": "HAS_MESSAGE",
+              "direction": "INCOMING",
+              "label": "ChatSession"
+            },
+            {
+              "type": "OWNED_BY",
+              "direction": "OUTGOING",
+              "label": "User"
+            }
+          ]
+        },
+        {
+          "field": "session",
+          "target": "com.embabel.chat.store.model.SessionRef",
+          "many": false,
+          "required": true,
+          "readOnly": true,
+          "path": [
+            {
+              "type": "HAS_ATTACHMENT",
+              "direction": "INCOMING",
+              "label": "StoredMessage"
+            },
+            {
+              "type": "HAS_MESSAGE",
+              "direction": "INCOMING",
+              "label": "ChatSession"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "id": "com.embabel.chat.store.model.AttributedMessage",
       "name": "AttributedMessage",
       "root": {
@@ -546,6 +697,119 @@
       ]
     },
     {
+      "id": "com.embabel.chat.store.model.DeletableSessionMedia",
+      "name": "DeletableSessionMedia",
+      "root": {
+        "field": "session",
+        "fragment": "com.embabel.chat.store.model.SessionRef"
+      },
+      "relationships": [
+        {
+          "field": "assets",
+          "target": "com.embabel.chat.store.model.AssetData",
+          "many": true,
+          "required": false,
+          "readOnly": true,
+          "path": [
+            {
+              "type": "HAS_MESSAGE",
+              "direction": "OUTGOING",
+              "label": "StoredMessage",
+              "orderBy": "messageId",
+              "ascending": true
+            },
+            {
+              "type": "HAS_ASSET",
+              "direction": "OUTGOING",
+              "label": "StoredAsset"
+            }
+          ]
+        },
+        {
+          "field": "attachments",
+          "target": "com.embabel.chat.store.model.AttachmentData",
+          "many": true,
+          "required": false,
+          "readOnly": true,
+          "path": [
+            {
+              "type": "HAS_MESSAGE",
+              "direction": "OUTGOING",
+              "label": "StoredMessage",
+              "orderBy": "messageId",
+              "ascending": true
+            },
+            {
+              "type": "HAS_ATTACHMENT",
+              "direction": "OUTGOING",
+              "label": "Attachment"
+            }
+          ]
+        },
+        {
+          "field": "partAssets",
+          "target": "com.embabel.chat.store.model.AssetData",
+          "many": true,
+          "required": false,
+          "readOnly": true,
+          "path": [
+            {
+              "type": "PART_OF",
+              "direction": "INCOMING",
+              "label": "ChatSession"
+            },
+            {
+              "type": "HAS_MESSAGE",
+              "direction": "OUTGOING",
+              "label": "StoredMessage",
+              "orderBy": "messageId",
+              "ascending": true
+            },
+            {
+              "type": "HAS_ASSET",
+              "direction": "OUTGOING",
+              "label": "StoredAsset"
+            }
+          ]
+        },
+        {
+          "field": "partAttachments",
+          "target": "com.embabel.chat.store.model.AttachmentData",
+          "many": true,
+          "required": false,
+          "readOnly": true,
+          "path": [
+            {
+              "type": "PART_OF",
+              "direction": "INCOMING",
+              "label": "ChatSession"
+            },
+            {
+              "type": "HAS_MESSAGE",
+              "direction": "OUTGOING",
+              "label": "StoredMessage",
+              "orderBy": "messageId",
+              "ascending": true
+            },
+            {
+              "type": "HAS_ATTACHMENT",
+              "direction": "OUTGOING",
+              "label": "Attachment"
+            }
+          ]
+        },
+        {
+          "field": "parts",
+          "type": "PART_OF",
+          "direction": "INCOMING",
+          "target": "com.embabel.chat.store.model.SessionRef",
+          "many": true,
+          "required": false,
+          "readOnly": true
+        }
+      ]
+    },
+    {
       "id": "com.embabel.chat.store.model.MessageInSession",
       "name": "MessageInSession",
       "root": {
@@ -578,6 +842,58 @@
           "target": "com.embabel.chat.store.model.AttributedMessage",
           "many": false,
           "required": true
+        }
+      ]
+    },
+    {
+      "id": "com.embabel.chat.store.model.SessionMedia",
+      "name": "SessionMedia",
+      "root": {
+        "field": "session",
+        "fragment": "com.embabel.chat.store.model.SessionRef"
+      },
+      "relationships": [
+        {
+          "field": "assets",
+          "target": "com.embabel.chat.store.model.AssetData",
+          "many": true,
+          "required": false,
+          "readOnly": true,
+          "path": [
+            {
+              "type": "HAS_MESSAGE",
+              "direction": "OUTGOING",
+              "label": "StoredMessage",
+              "orderBy": "messageId",
+              "ascending": true
+            },
+            {
+              "type": "HAS_ASSET",
+              "direction": "OUTGOING",
+              "label": "StoredAsset"
+            }
+          ]
+        },
+        {
+          "field": "attachments",
+          "target": "com.embabel.chat.store.model.AttachmentData",
+          "many": true,
+          "required": false,
+          "readOnly": true,
+          "path": [
+            {
+              "type": "HAS_MESSAGE",
+              "direction": "OUTGOING",
+              "label": "StoredMessage",
+              "orderBy": "messageId",
+              "ascending": true
+            },
+            {
+              "type": "HAS_ATTACHMENT",
+              "direction": "OUTGOING",
+              "label": "Attachment"
+            }
+          ]
         }
       ]
     },
