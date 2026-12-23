@@ -226,10 +226,13 @@ class StoredConversation(
             val dbMessageIds = dbMessages.mapTo(HashSet()) { it.messageId }
             val pending = pendingSnapshot.filter { it.messageData.messageId !in dbMessageIds }
             return dbMessages.map {
-                ConversationEntry(it.messageId, it.toMessage(), it.inReplyTo, it.author, it.recipients, it.dataAttachments)
+                ConversationEntry(
+                    it.messageId, it.toMessage(), it.inReplyTo, it.author, it.recipients, it.dataAttachments, it.attachments,
+                )
             } + pending.map {
                 ConversationEntry(
                     it.messageData.messageId, it.message, it.messageData.inReplyTo, it.author, it.recipients, it.dataAttachments,
+                    it.attachments,
                 )
             }
         }
@@ -372,7 +375,7 @@ class StoredConversation(
         )
 
         // Add to pending buffer so getMessages() returns this message immediately
-        val pendingMessage = PendingMessage(messageData, message, from, recipients, dataAttachments)
+        val pendingMessage = PendingMessage(messageData, message, from, recipients, dataAttachments, attachments)
         pendingMessages.add(pendingMessage)
 
         // DB write — asynchronous, non-blocking. The pending buffer ensures
@@ -536,6 +539,7 @@ class StoredConversation(
         val author: StoredUser? = null,
         val recipients: List<StoredUser> = emptyList(),
         val dataAttachments: List<DataAttachmentData> = emptyList(),
+        val attachments: List<AttachmentData> = emptyList(),
     )
 
     companion object {

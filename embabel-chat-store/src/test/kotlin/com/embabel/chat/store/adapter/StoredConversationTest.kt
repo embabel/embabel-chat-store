@@ -29,6 +29,7 @@ import com.embabel.chat.store.event.MessagePersistedEvent
 import com.embabel.chat.store.event.SessionEventAwaiter
 import com.embabel.chat.store.model.MessageData
 import com.embabel.chat.store.model.AssetData
+import com.embabel.chat.store.model.AttachmentData
 import com.embabel.chat.store.model.DataAttachmentData
 import com.embabel.chat.store.model.SessionData
 import com.embabel.chat.store.model.SimpleStoredMessage
@@ -186,6 +187,37 @@ class StoredConversationTest {
         assertTrue(persistedLatch.await(5, TimeUnit.SECONDS))
         verify(repository, timeout(2000)).addMessage(eq(sessionId), any<MessageWrite>())
         assertEquals(expected, describe(conversation.entries.single()), "once persisted")
+    }
+
+    @Test
+    fun `entries carry the files attached to a message of any role, while pending and once persisted`() {
+        val upload = AttachmentData.of("invoice.pdf", "application/pdf", 1024, "hash-1", "world://files/invoice.pdf")
+        val report = AttachmentData.of("report.csv", "text/csv", 64, "hash-2", "world://files/report.csv")
+        val release = CountDownLatch(1)
+        val bothPersisted = CountDownLatch(2)
+        val persisted = CopyOnWriteArrayList<SimpleStoredMessage>()
+        whenever(repository.addMessage(eq(sessionId), any(), any(), any(), any())).thenAnswer { call ->
+            release.await(5, TimeUnit.SECONDS)
+            persisted += SimpleStoredMessage(call.getArgument<MessageData>(1), attachments = call.getArgument(4))
+            bothPersisted.countDown()
+            StoredSession(
+                session = SessionData(sessionId = sessionId, title = "Test", createdAt = Instant.now()),
+                owner = user,
+                messages = persisted.toList(),
+            )
+        }
+        whenever(repository.getMessages(sessionId)).thenAnswer { persisted.toList() }
+        val conversation = createConversation(title = "Test")
+
+        val question = conversation.addMessageWithId(UserMessage(content = "Check this"), listOf(upload))
+        val reply = conversation.addMessageWithId(AssistantMessage(content = "Done"), listOf(report))
+
+        val expected = mapOf(question to listOf(upload), reply to listOf(report))
+        assertEquals(expected, conversation.entries.associate { it.messageId to it.attachments }, "while pending")
+
+        release.countDown()
+        assertTrue(bothPersisted.await(5, TimeUnit.SECONDS))
+        assertEquals(expected, conversation.entries.associate { it.messageId to it.attachments }, "once persisted")
     }
 
     @Test
