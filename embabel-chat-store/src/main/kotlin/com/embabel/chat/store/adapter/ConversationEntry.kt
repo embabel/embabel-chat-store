@@ -16,6 +16,7 @@
 package com.embabel.chat.store.adapter
 
 import com.embabel.chat.Message
+import com.embabel.chat.store.model.AttachmentData
 import com.embabel.chat.store.model.DataAttachmentData
 import com.embabel.chat.store.model.StoredUser
 
@@ -26,6 +27,8 @@ import com.embabel.chat.store.model.StoredUser
  *
  * [recipients] are in the order they were given while the message is pending, and in no
  * particular order once it has been read back from the store.
+ *
+ * [attachments] are the files attached to the message, whatever its role. The [Message] does not carry them.
  */
 data class ConversationEntry @JvmOverloads constructor(
     val messageId: String,
@@ -34,4 +37,5 @@ data class ConversationEntry @JvmOverloads constructor(
     val author: StoredUser? = null,
     val recipients: List<StoredUser> = emptyList(),
     val dataAttachments: List<DataAttachmentData> = emptyList(),
+    val attachments: List<AttachmentData> = emptyList(),
 )
